@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken'
+import { env } from '../../../../config/env.service.js'
 
 
 export const auth=(req,res,next)=>{
@@ -21,18 +22,18 @@ export const auth=(req,res,next)=>{
        let signature=''
        switch (decodeddata.aud[0]) {
         case 0:
-            signature=process.env.usersignature
+            signature=env.userSignature
             break;
         case 1:
-            signature=process.env.adminsignature
+            signature=env.adminSignature
             break;
         default:
             break;
        }
     let decoded=jwt.verify(token,signature)
-    
-
     req.user=decoded.userid
+    req.decoded=decoded
+    req.token=token
     next()
 
     default:
@@ -46,12 +47,12 @@ export const generatetoken=(payload,host,role)=>{
     let refreshsignature=''
     switch (role) {
         case 0:
-            signature=process.env.usersignature
-            refreshsignature=process.env.userrefreshtoken
+            signature=env.userSignature
+            refreshsignature=env.userRefreshTokenSignature
             break;
         case 1:
-        signature=process.env.adminsignature
-        refreshsignature=process.env.adminrefreshtoken
+        signature=env.adminSignature
+        refreshsignature=env.adminRefreshTokenSignature
         break;
         default:
             break;
@@ -77,10 +78,10 @@ export const generateaccesstoken=async(refreshtoken,host)=>{
     let signature=''
     switch (decoded.aud[0]) {
         case 0:
-            signature=process.env.usersignature
+            signature=env.userSignature
             break;
         case 1:
-        signature=process.env.adminsignature
+        signature=env.adminSignature
        break;
         default:
             break;

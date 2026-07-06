@@ -1,6 +1,6 @@
 import {Router} from 'express'
 import { successresponse } from '../../common/response/success.response.js'
-import { getaccesstoken, login, signup, signwithgoogle, verifyaccount } from './auth.service.js'
+import { getaccesstoken, login, logout, signup, signwithgoogle, verifyaccount } from './auth.service.js'
 import { auth } from '../../common/middleware/auth/auth.js'
 import { validation } from '../../common/middleware/validation.js'
 import { loginschema, signupschema } from './auth.validation.js'
@@ -34,5 +34,10 @@ router.get('/get-access-token',async(req,res)=>{
 })
 
 router.post('/google-login',signwithgoogle)
+
+router.post('/logout',auth,async(req,res)=>{
+    let data =await logout(req)
+    successresponse({res,message:'user logged out successfully',data})
+})
 
 export default router

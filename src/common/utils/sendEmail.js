@@ -4,8 +4,8 @@ import { env } from '../../../config/env.service.js'
 const transporter = nodemailer.createTransport({
     service:'gmail',
     auth:{
-        user:env.googleaccountemail,
-        pass:env.googleapppassword
+        user:env.googleAccountEmail,
+        pass:env.googleAppPassword
     }
 })
 
@@ -13,7 +13,7 @@ const transporter = nodemailer.createTransport({
 
 export const sendEmail=async({to,subject,html})=>{
     const info=await transporter.sendMail({
-        from:`youstina adel <${env.googleaccountemail}>`,
+        from:`youstina adel <${env.googleAccountEmail}>`,
         to,
         subject,
         html

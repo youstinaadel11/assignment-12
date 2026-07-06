@@ -8,6 +8,9 @@ import userrouter from './module/user/user.controller.js'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import cors from 'cors'
+import { redisconnection } from './database/redis.js'
+import { set,get } from './database/redis.service.js'
+
 
 
 export const bootstrap=async()=>{
@@ -16,6 +19,14 @@ export const bootstrap=async()=>{
     console.log(await verifydata('wkbwuibiwebf','$2b$08$DWI/fxRDpnBpNIKW38DNKOHGUKyK06bynCUEMndKClOIJ/7PX5QEy'))
 
 await databaseconnection()
+await redisconnection()
+
+//await set({key:'age',value:22,ttl:60}) 
+// const data=await get('test')
+// console.log(data);
+set ({key:"otp",value:123456,ttl:60})
+
+
 
 const __filename=fileURLToPath(import.meta.url)
 console.log(__filename);

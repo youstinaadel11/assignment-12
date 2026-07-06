@@ -6,6 +6,7 @@ import {generateaccesstoken, generatetoken} from '../../common/middleware/auth/a
 import { sendEmail } from '../../common/utils/sendEmail.js'
 import { env } from '../../../config/env.service.js'
 import {OAuth2Client} from 'google-auth-library'
+import { createrevoketoken, get, redis_delete, set } from '../../database/redis.service.js'
 
 export const signup=async(data)=>{
     let {name,email,password,uniqueaccname,phone}=data
@@ -16,7 +17,15 @@ export const signup=async(data)=>{
     }
     let encryptedpassword=await hashdata(password)
     const otp=Math.floor(100000+Math.random()*900000)
-    let addeduser=await usermodel.create({name,email,password:encryptedpassword,uniqueaccname,phone,otp})
+    let addeduser=await usermodel.create({name,email,password:encryptedpassword,uniqueaccname,phone})
+    
+    console.log(`otp:${addeduser._id}`);
+    let otphashed=await hashdata(otp.toString())
+    await set({
+      key:`otp:${addeduser._id}`,
+      value:otphashed,
+      ttl:60*5   //300 sec
+    })
     await sendEmail({
         to:email,
         subject:'verify your account',
@@ -42,13 +51,26 @@ export const login=async(data,host)=>{
 export const verifyaccount=async(data)=>{
     const {email,otp}=data
     const userdata=await usermodel.findOne({email})
-    if(userdata.otp!=otp){
-        badrequestexception({message:'invalid otp'})
+    if(userdata.isverified){
+      conflictexception({message:'user already verified'})
     }
+
+    // if(userdata.otp!=otp){
+    //     badrequestexception({message:'invalid otp'})
+    // }
+
+    let hashedotp=await get(`otp:${userdata._id}`)
+    let matchedotp= await verifydata(otp,hashedotp)
+    if(matchedotp){
     userdata.isverified=true
-    userdata.otp=null
+    //userdata.otp=null
     await userdata.save()
+    await redis_delete(`otp:${userdata._id}`)
     return userdata
+    }else{
+       badrequestexception({message:'invalid otp'})
+    }
+
 }
 
 
@@ -63,7 +85,7 @@ export const signwithgoogle = async (req, res, next) => {
     const client = new OAuth2Client()
     const ticket = await client.verifyIdToken({
       idToken,
-      audience: process.env.google_client_id
+      audience: env.googleClientId
     })
     const payload = ticket.getPayload()
     let userexist = await usermodel.findOne({ email: payload.email })
@@ -92,4 +114,11 @@ export const signwithgoogle = async (req, res, next) => {
   } catch (error) {
     next(error)
   }
+}
+
+export const logout=async(req)=>{
+  let rediskey= await createrevoketoken({userid:req.user,token:req.token})
+  console.log(rediskey);
+  await set({key:rediskey,value:1,ttl:req.decoded.iat +30*60})
+  return {message:'user logged out successfully'}
 }

@@ -37,9 +37,9 @@ isverified:{
     type:Boolean,
     default:false,
 },
-otp:{
-    type:String
-}
+// otp:{
+//     type:String
+// }
 })
 
 const usermodel= model('users',userschema)
